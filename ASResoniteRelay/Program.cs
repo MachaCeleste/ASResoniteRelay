@@ -7,6 +7,7 @@ using AltStreamLib.EventSub;
 using AltStreamLib.EventSub.Chat.Models;
 using ASResoniteRelay.Models.Application;
 using ASResoniteRelay.Modules;
+using AltStreamLib.Logging;
 
 namespace ASResoniteRelay;
 
@@ -23,6 +24,12 @@ public class Program
 
     public static async Task Main()
     {
+        new Logger();
+        Logger.Singleton.OnLog += (logMessage) =>
+        {
+            if (logMessage.LogLevel == LogLevel.Ping) return;
+            Console.WriteLine($"[{logMessage.LogLevel}] {logMessage.Message}");
+        };
         await LoginAsync();
         new SocketHandler();
 
@@ -34,12 +41,6 @@ public class Program
             string[]? x = input.Split(' ');
             switch (x[0])
             {
-                case "message_all":
-                    {
-                        SocketHandler.Singleton?.SendClientsMessageAsync(string.Join(' ', x[1..]));
-                        break;
-                    }
-
                 case "exit":
                     {
                         _api?.Dispose();
@@ -183,6 +184,9 @@ public class Program
     private static void SubEvents()
     {
         if (_client == null) return;
+
+        _client.OnConnected += () =>
+        Console.WriteLine($"{nameof(_client)} connected");
 
         _client.OnMessageReceived += OnEventReceived;
         _client.OnReplyReceived += OnEventReceived;
